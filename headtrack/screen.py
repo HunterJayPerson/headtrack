@@ -16,18 +16,20 @@ def say(im, s, y, colour=INK, size=0.55, x=16):
 
 
 def dark(app):
-    return "Your face is dark here. A light in front of you, or no window behind you, makes this steadier." if (app.face_light or 99) < app.DIM else ""
+    return "Your face is dark: a light in front of you would help" if (app.face_light or 99) < app.DIM else ""
 
 
 def picture(app):
     im = np.full((H, W, 3), 30, np.uint8)
     if app.show:
         bgr, roi = app.show
-        small = cv2.resize(bgr, (W, 360))[:, ::-1].copy()          # as in a mirror
+        k = W / bgr.shape[1]
+        small = cv2.resize(bgr, (W, max(360, round(bgr.shape[0] * k))))
+        top = (len(small) - 360) // 2      # a squarer camera loses its top and bottom here, only for show
+        small = small[top:top + 360, ::-1].copy()                  # as in a mirror
         small = cv2.convertScaleAbs(small, alpha=min(3.0, max(1.0, 110 / max(small.mean(), 1))))
         if roi:
-            k = W / bgr.shape[1]
-            cv2.circle(small, (int(W - roi[0] * k), int(roi[1] * k)), int(roi[2] * k / 2.6), GOOD, 1, cv2.LINE_AA)
+            cv2.circle(small, (int(W - roi[0] * k), int(roi[1] * k) - top), int(roi[2] * k / 2.6), GOOD, 1, cv2.LINE_AA)
         im[60:420] = small
     st = app.stage
     if app.broken:
@@ -63,7 +65,7 @@ def picture(app):
         if n:
             say(im, f"{n['fps']:.0f} fps   camera {n['camera_ms']:.0f} ms   computing {n['compute_ms']:.0f} ms   "
                     f"skin match {n['skin']:.0%}   steadiness {app.c['steady']:g} of {CALMEST} (+ calmer, - quicker)", 440, SOFT, 0.45)
-        say(im, "C centre   P pause   R learn face again   V next camera   Q quit   (in a game: Ctrl+Alt+C, Ctrl+Alt+P)", 464, SOFT, 0.4)
+        say(im, "C centre  P pause  R learn face again  V next camera  Q quit   (in a game: Ctrl+Alt+C, Ctrl+Alt+P)", 464, SOFT, 0.4)
     return im
 
 
