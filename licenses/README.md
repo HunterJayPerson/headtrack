@@ -1,0 +1,22 @@
+# Other people's work
+
+The code here is under the MIT licence (`LICENSE`), except this file, which is somebody else's:
+
+| File | From | Licence |
+|---|---|---|
+| `headtrack/canonical_face_model.obj` | [MediaPipe](https://github.com/google-ai-edge/mediapipe), copyright The MediaPipe Authors, unchanged | Apache 2.0 (`Apache-2.0.txt`) |
+
+The installer downloads these from where their makers publish them. They are not kept here:
+
+| What | From | Licence |
+|---|---|---|
+| Head-pose network, TrackIR and FreeTrack libraries, list of supported games | [opentrack](https://github.com/opentrack/opentrack) 2026.1.0 | ISC; its notes on each part are installed as `game/OPENTRACK-LICENSING.txt` |
+| Face landmark network | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Apache 2.0 |
+| Face finder (YuNet) | [OpenCV Zoo](https://github.com/opencv/opencv_zoo) | MIT |
+| 7zr, to unpack opentrack's download, then deleted | [7-Zip](https://github.com/ip7z/7zip) | LGPL 2.1 or later |
+| uv, Python and the libraries in `requirements.txt` | their own sites | their own |
+
+Used for testing, and not kept here: a head scan by Lee Perry-Smith / Infinite Realities (CC BY 3.0), and the
+BIWI Kinect Head Pose Database, ETH Zurich (research use).
+
+TrackIR is a trademark of NaturalPoint. This project has no connection with them.

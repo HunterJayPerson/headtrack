@@ -1,0 +1,36 @@
+name: Test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest          # a clean computer: no Python set up for this, no camera, no NPU
+    timeout-minutes: 20
+    env:
+      HOME_DIR: ${{ github.workspace }}\..\a player's folder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install, as a player would
+        shell: cmd
+        run: call Install.cmd install -To "%HOME_DIR%"
+      - name: Install again over the top
+        shell: cmd
+        run: call Install.cmd install -To "%HOME_DIR%"
+      - name: Tests
+        run: |
+          & "$env:HOME_DIR\tools\uv.exe" pip install --quiet --python "$env:HOME_DIR\.venv\Scripts\python.exe" -r tests\requirements.txt
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:HOME_DIR\.venv\Scripts\python.exe" -m pytest -q tests\test_solver.py tests\test_installed.py
+        env:
+          HEADTRACK_HOME: ${{ env.HOME_DIR }}
+      - name: What a game receives
+        run: '& "$env:HOME_DIR\.venv\Scripts\python.exe" tests\output_windows.py "$env:HOME_DIR\game"'
+      - name: Uninstall
+        run: |
+          'y' | cmd /c Install.cmd uninstall -To "$env:HOME_DIR"
+          if (Test-Path "$env:HOME_DIR") { Get-ChildItem -Force "$env:HOME_DIR"; throw 'It left something behind.' }

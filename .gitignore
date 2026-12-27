@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# made while running: pictures of a face, and movements
+profile.npz
+movement.npy
+headtrack.log
+config.json
