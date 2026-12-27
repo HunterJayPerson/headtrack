@@ -43,9 +43,10 @@ class Games:
             self.helper = subprocess.Popen([str(folder / "TrackIR.exe")])       # some games look for this program
 
     def send(self, yaw, pitch, roll, x, y, z):
-        """Degrees and cm: yaw right, pitch up, roll right, x right, y up, z back."""
+        """Degrees and cm: yaw right, pitch up, roll right, x right, y up, z back.
+        Games expect yaw left, pitch down, roll left, x left, y up, z back: radians and mm."""
         r = np.radians
-        pose = (-r(yaw), r(pitch), -r(roll), x * 10, y * 10, z * 10)
+        pose = (-r(yaw), -r(pitch), -r(roll), -x * 10, y * 10, z * 10)
         struct.pack_into("<12f", self.m, 12, *pose, *pose)
         game, = struct.unpack_from("<i", self.m, self.GAME_ID)
         if game != self.game:              # a game has connected: some want a key before they'll listen
@@ -72,7 +73,8 @@ class Opentrack:
         self.s, self.to = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), ("127.0.0.1", port)
 
     def send(self, yaw, pitch, roll, x, y, z):
-        self.s.sendto(struct.pack("<6d", x, y, z, yaw, pitch, roll), self.to)
+        """opentrack's own directions: x left, y up, z back, yaw right, pitch up, roll left."""
+        self.s.sendto(struct.pack("<6d", -x, y, z, yaw, pitch, -roll), self.to)
 
     def close(self):
         self.s.close()

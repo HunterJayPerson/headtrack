@@ -252,7 +252,7 @@ class App:
                 self.raw = np.r_[y, p, r, m]
                 c = self.c
                 v = np.array([curve(y, *c["yaw"]), curve(p, *c["pitch"]), curve(r, *c["roll"], 1.0),
-                              *(np.clip(m * c["move"][1] / c["move"][0], -c["move"][1], c["move"][1]))]) * ease
+                              *(np.clip(m / c["move"][0], -1, 1) * c["move"][1])]) * ease
                 self.view = v
                 if self.paused:
                     if isinstance(out, Mouse):

@@ -5,8 +5,8 @@ Works with games that support **TrackIR** or **FreeTrack** (most flight and driv
 move the mouse for games that don't. Free, runs entirely on your computer, and nothing to wear.
 
 **How tested is it?** By one person, on one Windows 11 laptop (Intel Core Ultra 7, built-in camera), where it's quick
-and steady. What a game receives has been checked, but it hasn't been tried in many games, on other webcams, or by many
-people. If it does or doesn't work for you, an issue saying so is a real help.
+and steady. What a game receives matches what opentrack sends, but it hasn't been tried in many games, on other
+webcams, or by many people. If it does or doesn't work for you, an issue saying so is a real help.
 
 ## Install
 
