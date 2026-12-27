@@ -20,6 +20,24 @@ def test_the_networks_load_and_find_no_face_in_an_empty_picture():
     assert t.rough(empty, empty[:, :, 0]) is None
 
 
+def test_nothing_is_sent_when_it_starts(tmp_path):
+    """OpenVINO reports each import to Google Analytics unless told not to. Watched here with the sending replaced."""
+    watch = """if 1:
+        import sys, time, urllib.request
+        sent = []
+        urllib.request.urlopen = lambda r, *a, **k: sent.append(getattr(r, "full_url", r))
+        sys.path.insert(0, sys.argv[1])
+        import %s
+        time.sleep(3)
+        print("SENT", len(sent))"""
+    env = {k: v for k, v in os.environ.items() if k not in ("CI", "TF_BUILD", "JENKINS_URL", "OPENVINO_TELEMETRY_OPTOUT")}
+    env |= {"LOCALAPPDATA": str(tmp_path), "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    run = lambda what: subprocess.run([sys.executable, "-c", watch % what, str(HOME / "app")], env=env, capture_output=True, text=True, timeout=90)
+    assert "SENT 0" in run("headtrack.face").stdout
+    assert not list(tmp_path.rglob("openvino_ga_cid"))
+    assert "SENT 1" in run("openvino").stdout              # and this would have seen it
+
+
 def test_without_a_camera_it_says_so_and_closes_properly():
     if (HOME / "profile.npz").exists():
         pytest.skip("somebody uses this copy")

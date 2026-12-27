@@ -5,11 +5,13 @@ network's errors differ between crops, so the average is steadier than any one r
 as separate requests, never as one batch: on Intel's NPU (OpenVINO 2026.5.1) only the first of a
 batch comes back right and the rest are tens of pixels out, with no error raised.
 """
+import os
 import pathlib
 
 import cv2
 import numpy as np
-import openvino as ov
+os.environ["OPENVINO_TELEMETRY_OPTOUT"] = "1"      # or importing it tells Google Analytics that you did
+import openvino as ov  # noqa: E402
 
 from .solver import N, exp
 

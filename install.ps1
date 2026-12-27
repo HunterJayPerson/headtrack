@@ -12,13 +12,14 @@ if (Get-Process TrackIR -ErrorAction SilentlyContinue | Where-Object { $_.Path -
     throw 'The head tracker is running. Close it, then run this again.'
 }
 
+$ours = "$To\.headtrack"                      # marks the folder as this program's to change
 if ($What -eq 'uninstall') {
     if (-not (Test-Path "$To\app\headtrack")) { "Nothing is installed in $To."; exit }
     if (Test-Path $py) { & $py "$PSScriptRoot\install.py" uninstall --to $To }
     if ((Read-Host "Delete it from $To too, with your settings and what it learned of your face? (y/n)") -eq 'y') {
         # only what it put there, in case that folder holds something of yours
         'app', '.venv', 'python', 'tools', 'cache', 'models', 'game', 'ovcache', 'config.json', 'profile.npz',
-        'movement.npy', 'headtrack.log' | ForEach-Object { Join-Path $To $_ } | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
+        'movement.npy', 'headtrack.log', '.headtrack' | ForEach-Object { Join-Path $To $_ } | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
         if (-not (Get-ChildItem -Force $To)) { Remove-Item $To; 'Deleted.' } else { "Deleted. $To has other files in it, which were left." }
     }
     exit
@@ -30,6 +31,12 @@ if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or [Environment]::OSVersion.Version
 if (-not (Test-Path "$env:SystemRoot\System32\msvcp140.dll")) {        # most games install this; the networks need it
     throw "This needs Microsoft's Visual C++ runtime. Install https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this again."
 }
+
+if ((Test-Path $To) -and (Get-ChildItem -Force $To) -and -not ((Test-Path $ours) -or (Test-Path "$To\app\headtrack\__main__.py"))) {
+    throw "$To already has something else in it. Move that, or choose another folder: Install.cmd install -To C:\some\folder"
+}
+New-Item -ItemType Directory -Force $To | Out-Null
+New-Item -ItemType File -Force $ours | Out-Null
 
 # uv fetches Python and the libraries. Everything stays inside $To, so removing that folder removes all of it.
 New-Item -ItemType Directory -Force "$To\tools" | Out-Null

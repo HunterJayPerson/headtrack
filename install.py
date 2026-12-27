@@ -60,6 +60,8 @@ def fetch(url, want, to):
 
 def program(home):
     app = home / "app"
+    if app.exists() and not (app / "headtrack/__main__.py").exists():
+        sys.exit(f"{app} is somebody else's folder. Nothing was changed.")
     if app.exists():
         shutil.rmtree(app)
     for d in ("headtrack", "tests"):
@@ -123,11 +125,13 @@ def uninstall(home):
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, k, 0, winreg.KEY_READ | winreg.KEY_WRITE) as h:
                 values = {winreg.EnumValue(h, i)[0]: winreg.EnumValue(h, i)[1] for i in range(winreg.QueryInfoKey(h)[1])}
-                if "PathBefore" in values:
+                if pathlib.Path(values.get("Path", "-")) != home / "game":
+                    print("another tracker has taken over, left alone:", k)
+                elif "PathBefore" in values:
                     winreg.SetValueEx(h, "Path", 0, winreg.REG_SZ, values["PathBefore"])
                     winreg.DeleteValue(h, "PathBefore")
                     print("games are pointed back to", values["PathBefore"])
-                elif pathlib.Path(values.get("Path", "-")) == home / "game":
+                else:
                     winreg.DeleteValue(h, "Path")
                     print("games no longer look here:", k)
         except FileNotFoundError:

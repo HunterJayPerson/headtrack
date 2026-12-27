@@ -141,7 +141,8 @@ sweep 3, 330 frames each; a tone and a light level after that), then `tests/repl
 
 ## Privacy
 
-Nothing is sent anywhere. The program uses the internet only while it's being installed.
+Nothing is sent anywhere. The program uses the internet only while it's being installed. (One library it uses, OpenVINO,
+reports to Google Analytics each time a program loads it. That's switched off here, in `face.py`, and tested.)
 
 Pictures are used in memory and dropped. The one thing kept is `profile.npz` in the `headtrack` folder, which
 **contains small pictures of your face**, so think before you share it. `movement.npy` beside it holds the last ten
