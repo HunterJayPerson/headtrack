@@ -41,7 +41,7 @@ app = M.App(types.SimpleNamespace(fresh=False, seconds=None))
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("127.0.0.1", port)); s.settimeout(0.5)
 for f in (app.track, app.send): threading.Thread(target=f, daemon=True).start()
 t0, last, got, shown = time.perf_counter(), None, [], set()
-while time.perf_counter() - t0 < 75 and not app.quit.is_set():
+while time.perf_counter() - t0 < 75 and not app.quit.is_set() and not app.broken:
     if app.stage != last: print(f"{time.perf_counter() - t0:5.1f} s  {app.stage}", flush=True); last = app.stage
     if app.stage != "find" and (app.stage, app.paused) not in shown and (app.stage != "look" or len(app.shots) > 60) and (app.stage != "run" or len(got) > 900):
         cv2.imwrite(str(here / f"{app.stage}.png"), np.hstack([M.picture(app), M.cockpit(app.view)])); shown.add((app.stage, app.paused))
@@ -51,6 +51,9 @@ while time.perf_counter() - t0 < 75 and not app.quit.is_set():
     c = Clip.me
     if c.playing == "run" and 40 < c.i < len(LOOK) + 25: got.append((c.i - 31, d[3], d[4]))
     if c.playing == "run" and c.i > len(LOOK) + 28: break
+app.relearn, t1 = True, time.perf_counter()         # R, while it is busy with a picture
+while app.stage == "run" and time.perf_counter() - t1 < 3: time.sleep(0.01)
+assert app.stage in ("ahead", "look") and not app.broken, "R didn't start the look around again"
 app.quit.set()
 assert last == "run", f"stuck at '{last}' with {len(app.shots)} pictures"
 g = np.array(got)                                  # in the clips, positive yaw is the player's right, positive pitch is down

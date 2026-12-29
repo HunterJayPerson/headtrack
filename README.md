@@ -39,6 +39,19 @@ Light on your face helps more than anything else. A lamp in front of you is good
 **Kerbal Space Program** has TrackIR support built in, switched off by default: turn it on in its settings
 (or `TRACKIR_ENABLED = True` in `settings.cfg`, and `activeIVA = True` there for the cockpit view).
 
+**Sky Rogue** has no head tracking of its own, so there is a small mod for it here. It turns the camera with your head, in the
+cockpit and behind the plane, and you fly as usual. Close the game, open a terminal in the folder you extracted, and run:
+
+```
+& "$HOME\headtrack\.venv\Scripts\python.exe" games\sky_rogue.py
+```
+
+It adds [BepInEx](https://github.com/BepInEx/BepInEx), a mod loader, and changes none of the game's own files. The same line with
+` uninstall` on the end takes it all out again. One person has flown with it, for over an hour, and it worked well.
+
+**Games with neither:** setting `output` to `mouse` moves the mouse with your head. That can only work where moving the mouse
+turns the view. Where the mouse steers, as in Sky Rogue, your head steers the plane.
+
 Settings are in `config.json` in the `headtrack` folder, most of them picked up as soon as it's saved:
 
 | Setting | Meaning |

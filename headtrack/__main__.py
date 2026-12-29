@@ -57,7 +57,7 @@ class App:
         self.want_centre = True            # wherever you look when it starts is 'ahead'
         self.stage, self.note, self.shots, self.seen, self.still = "find", "", [], {}, []
         self.view, self.raw, self.stats, self.show = np.zeros(6), np.zeros(6), [], None
-        self.broken = False
+        self.broken = self.relearn = self.partly = False
         self.last_face, self.count = 0.0, [0, 0]                      # frames, and frames with a face
         self.change, self.cam, self.t = threading.Event(), None, None
         self.face_light, self.asked = None, None                   # how bright the face is, and when more light was asked for
@@ -131,6 +131,10 @@ class App:
 
     def frame(self, taken, bgr, gray):
         t0 = time.perf_counter()
+        if self.relearn:                   # R: done here, because this thread may have been half way through a picture
+            self.relearn = False
+            self.t.forget()
+            self.still, self.stage = [], "ahead"
         if self.stage == "run":
             r = self.t(bgr, gray)
             if r:
@@ -212,8 +216,10 @@ class App:
             self.note, self.shots, self.still, self.stage = "That didn't work. Try more light on your face.", [], [], "ahead"
             return
         self.shots = []
-        self.t.save(PROFILE, self.cam.label)
-        log("learned your face:", info, f"in {time.perf_counter() - t0:.0f} s")
+        self.partly = info["used"] < 0.5 * info["of"]              # don't lose a good one to a bad light
+        if keep := not self.partly or not PROFILE.exists():
+            self.t.save(PROFILE, self.cam.label)
+        log("learned your face:", info, f"in {time.perf_counter() - t0:.0f} s", "" if keep else "| only partly, so the saved one was kept")
         self.t.lost()
         with self.lock:
             self.motion.reset()
@@ -303,8 +309,7 @@ class App:
             elif k == ord("v"):
                 self.next_camera()
             elif k == ord("r") and self.stage == "run":
-                self.t.forget()
-                self.still, self.stage = [], "ahead"
+                self.relearn = True
             elif k == 13 and self.stage == "look" and len(self.shots) >= 60:
                 self.stage = "enough"
             if self.a.seconds and time.perf_counter() - t0 > self.a.seconds:

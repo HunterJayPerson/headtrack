@@ -57,6 +57,8 @@ def picture(app):
             say(im, "Can't see your face", 36, WARN)
         elif n and n["skin"] < 0.35 and dark(app):
             say(im, dark(app), 36, WARN)
+        elif app.partly:
+            say(im, "Only learned part of your face: light it from the front, then R", 36, WARN)
         elif n and n["skin"] < 0.25:
             say(im, "Tracking roughly: more light, or R to learn your face again", 36, WARN)
         else:

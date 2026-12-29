@@ -4,6 +4,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -50,3 +51,23 @@ def test_without_a_camera_it_says_so_and_closes_properly():
     assert r.returncode == 0, r.stderr + log
     assert "no camera is connected" in log
     assert json.loads((HOME / "config.json").read_text())["output"] == "trackir"
+
+
+def test_a_poor_look_around_does_not_replace_a_good_one(tmp_path, monkeypatch):
+    """One evening it learned 15 of 87 pictures, all from one side, and saved that over a good afternoon's."""
+    import headtrack.__main__ as M
+    for n in ("PROFILE", "CONFIG", "LOG"):
+        monkeypatch.setattr(M, n, tmp_path / n)
+
+    class T:
+        def learn(self, *_): return dict(used=self.used, of=87)
+        def save(self, path, _): path.write_text(str(self.used))
+        def lost(self): pass
+
+    app = M.App(types.SimpleNamespace(fresh=False))
+    app.t, app.cam = T(), types.SimpleNamespace(label="camera")
+    for used, kept in ((20, 20), (75, 75), (15, 75), (60, 60)):          # the first is better than nothing
+        app.t.used = used
+        app.learn()
+        assert app.stage == "run" and M.PROFILE.read_text() == str(kept)
+        assert app.partly == (used < 44)

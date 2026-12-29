@@ -196,6 +196,7 @@ class Tracker:
             v = m.views[int(m.gap(R[i]).argmin())]
             return R[i] @ v.guess.T @ v.R
 
+        side = np.degrees(np.arctan2(R[:, 0, 2], R[:, 2, 2]) - np.arctan2(R[i0, 0, 2], R[i0, 2, 2]))
         for k in range(3):
             tell(f"Learning your face ({k + 1} of 3)")
             for _ in range(3 if k < 2 else 0):                     # each new view can bring others within reach
@@ -228,7 +229,9 @@ class Tracker:
         self.fix = np.linalg.solve(B.T @ B + 0.3 * np.eye(B.shape[1]), B.T @ d)
         self.map = m
         left = np.clip(B @ self.fix, -FIX, FIX)[:, :3]
-        return dict(views=len(m.views), used=len(at), of=len(range(0, len(shots), -(-len(shots) // 90))),
+        tried = np.arange(0, len(shots), -(-len(shots) // 90))
+        by_side = " ".join(f"{(np.abs(side[at] - s) < 10).sum()}/{(np.abs(side[tried] - s) < 10).sum()}" for s in (-40, -20, 0, 20, 40))
+        return dict(views=len(m.views), used=len(at), of=len(tried), left_to_right=by_side,
                     face_px=round(float(np.median(self.cam.f * 15 / tq[:, 2]))),
                     networks_differ_deg=round(float(np.degrees(np.median(np.linalg.norm(d[:, :3] - left, axis=1)))), 2))
 
