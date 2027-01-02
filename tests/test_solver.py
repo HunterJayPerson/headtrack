@@ -137,3 +137,33 @@ def test_padded_pictures_are_unpacked():
     raw[stride * h:].reshape(h // 2, stride)[:, :w] = uv.reshape(h // 2, w)
     a, b = unpack(raw, stride, w, h)
     assert (a == y).all() and (b == uv).all()
+
+
+def test_c_centres_at_once_in_poor_light(tmp_path, monkeypatch):
+    """C used to wait for a good skin match: in poor light it did nothing, then took whichever way you looked when one came."""
+    import types
+    import headtrack.__main__ as M
+    for n in ("PROFILE", "CONFIG", "LOG"):
+        monkeypatch.setattr(M, n, tmp_path / n)
+
+    class T:
+        roi, checked, map, yaw, share = None, True, 1, 0, 0.25
+        def __call__(self, *_): return Pose(exp(np.radians([0.0, self.yaw, 0])), np.array([0, 0, 60.0])), self.share
+        def check(self, *_): pass
+
+    app, gray, now = M.App(types.SimpleNamespace(fresh=False)), np.zeros((720, 1280), np.uint8), iter(range(9999))
+    app.t, app.stage = T(), "run"
+
+    def look(yaw, share, pictures):
+        app.t.yaw, app.t.share = yaw, share
+        for _ in range(pictures):
+            app.frame(next(now) / 30, None, gray)
+        return app.centre and round(np.degrees(np.arctan2(app.centre[0][0, 2], app.centre[0][2, 2])))
+
+    assert look(5, 0.25, M.WAIT) is None                           # starting up, it hopes for a good match
+    assert look(5, 0.25, 1) == 5                                   # but not for ever, or the game would get nothing
+    app.do("centre")
+    assert look(12, 0.25, 1) == 12
+    assert look(30, 0.6, 5) == 12                                  # and a better match later doesn't move it
+    app.stage, app.centre, app.centre_in = "run", None, M.WAIT
+    assert look(8, 0.25, 3) is None and look(9, 0.6, 1) == 9       # a good match is used as soon as there is one

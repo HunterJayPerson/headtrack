@@ -34,6 +34,7 @@ DEFAULTS = {
 }
 PIVOT = np.array([0, 3.0, 9.0])            # about where the neck turns, so turning doesn't read as shifting
 KEYS = {1: "centre", 2: "pause"}           # Ctrl+Alt+C, Ctrl+Alt+P
+WAIT = 60                                  # pictures (2 s) to hope for a good skin match in, before the first 'ahead' is set without
 DIM = 60                                   # a face darker than this (0 to 255) tracks noticeably less steadily
 
 
@@ -54,7 +55,7 @@ class App:
         self.settings()
         self.trace = collections.deque(maxlen=30 * 60 * 10)        # ten minutes of numbers, never pictures
         self.paused = self.c["output"] == "mouse"                  # or it would grab the desktop's pointer at once
-        self.want_centre = True            # wherever you look when it starts is 'ahead'
+        self.centre_in = WAIT              # wherever you look when it starts is 'ahead'. None: nothing to do
         self.stage, self.note, self.shots, self.seen, self.still = "find", "", [], {}, []
         self.view, self.raw, self.stats, self.show = np.zeros(6), np.zeros(6), [], None
         self.broken = self.relearn = self.partly = False
@@ -122,7 +123,7 @@ class App:
                 self.t.forget()
         with self.lock:
             self.motion.reset()
-        self.still, self.want_centre, self.stage = [], True, "run" if self.t.map else "ahead"
+        self.still, self.centre_in, self.stage = [], WAIT, "run" if self.t.map else "ahead"
         while not self.quit.is_set() and not self.change.is_set():
             f = cam.wait()
             if f:
@@ -141,8 +142,11 @@ class App:
                 p, share = r
                 with self.lock:
                     self.motion.update(taken, p.R, p.t)
-                    if self.want_centre and share > 0.35:
-                        self.centre, self.want_centre = (p.R, p.t), False
+                    if self.centre_in is not None:
+                        ready = share > 0.35 or self.centre_in == 0
+                        self.centre_in = None if ready else self.centre_in - 1
+                        if ready:
+                            self.centre = p.R, p.t
                 self.last_face = time.perf_counter()
             p = r[0] if r else None
             self.trace.append([taken, *(np.r_[p.R.ravel(), p.t] if p else np.full(12, np.nan)), r[1] if r else 0, self.t.checked,
@@ -223,7 +227,7 @@ class App:
         self.t.lost()
         with self.lock:
             self.motion.reset()
-        self.note, self.want_centre, self.stage = "", True, "run"
+        self.note, self.centre_in, self.stage = "", WAIT, "run"
 
     # ---- another: pose to game, 250 times a second
 
@@ -286,7 +290,8 @@ class App:
 
     def do(self, what):
         if what == "centre":
-            self.want_centre = True
+            with self.lock:                # the next picture, however poor: later, you may be looking somewhere else
+                self.centre_in = 0
         elif what == "pause":
             self.paused = not self.paused
 
@@ -297,7 +302,7 @@ class App:
         cv2.namedWindow(name, cv2.WINDOW_AUTOSIZE)
         while not self.quit.is_set():
             cv2.imshow(name, np.hstack([picture(self), cockpit(self.view)]))
-            k = cv2.waitKey(25) & 0xFF
+            k = ord(chr(cv2.waitKey(25) & 0xFF).lower())           # or Caps Lock would turn the keys off
             if k in (27, ord("q")) or cv2.getWindowProperty(name, cv2.WND_PROP_VISIBLE) < 1:
                 break
             if k == ord("c"):
